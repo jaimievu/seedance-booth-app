@@ -1,0 +1,31 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+
+# env — NEVER commit real credentials
+.env
+.env.local
+.env*.local
+
+# runtime data (contains guest PII: emails, names). Keep the folder, ignore live data.
+/data/*.json
+!/data/booth-stories.json
+!/data/event-config.json
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+Seedance-Booth-Guide.pdf

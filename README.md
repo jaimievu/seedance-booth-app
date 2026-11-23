@@ -1,0 +1,128 @@
+# Seedance Booth
+
+An event-booth AI video platform built on **Seedance 2.5**. A guest uploads a
+portrait, the operator registers it in the **ModelArk Asset Library**, picks one
+of four story templates, and the system generates a **single-call ~30s
+personalised video** (no scene-stitching), emails it to the guest, and plays it
+on a kiosk display. Multi-event: one deployment serves several events at once
+with per-event branding and data isolation.
+
+This is a focused rebuild of `chuwenchang001/shortpilot`, re-architected for
+Seedance 2.5 single-call generation and the real-face Asset Library workflow.
+
+## Why the Asset Library is mandatory
+
+Seedance 2.5 **hard-blocks real human faces** in reference images
+(`InputImageSensitiveContentDetected.PrivacyInformation`) and it is **not**
+bypassable with a force flag. The only working path is:
+
+1. Register the face in the account's **ModelArk Asset Library** (the "Private
+   Virtual Library").
+2. Reference it in the generation call as **`asset://<asset-id>`** with
+   `role: "reference_image"`.
+
+Passing the same face as a plain or signed TOS URL does **not** clear the filter
+— the check is content-based. So this app registers every portrait **and** every
+scene-reference image in the library, and the generator is only ever handed
+`asset://` handles. See `lib/assets.ts` and `lib/seedance.ts`.
+
+> Requires the account/endpoint to have the authorized-portrait / real-person
+> capability enabled. Without it, generation with real faces will still be
+> blocked even through the library.
+
+## Architecture
+
+| Concern | Implementation |
+|---|---|
+| Framework | Next.js 14 (App Router) + React + TypeScript + Tailwind |
+| Generation | `lib/seedance.ts` — one data-plane task per video, `asset://` refs, auto-retry on transient failures |
+| Asset Library | `lib/assets.ts` + `lib/byteplus-signer.ts` (TS-native Volcengine SigV4 — no Python) |
+| Storage | `lib/tos.ts` — `@volcengine/tos-sdk` direct; one bucket, `photos/` `assets/` `videos/` prefixes |
+| Jobs | `lib/booth-jobs.ts` — async job registry, JSON-persisted, polled by the UI |
+| History | `lib/story-history.ts` — flat JSON (contains guest PII; gitignored) |
+| Email | `lib/email.ts` — nodemailer completion email |
+| Events | `lib/event-assets.ts` / `event-config.ts` / `event-filter.ts` |
+
+### Generation flow
+
+```
+guest /photo  ──upload──▶  TOS photos/            (public-read)
+operator picks photo  ──▶  CreateAsset(URL)  ──▶  asset://<portrait-id>
+operator picks template + attaches scene-ref assets (asset://<scene-id>…)
+POST /api/generate  ──▶  createTask(model=ep-…, content=[text, asset:// refs])
+                          poll → completed → back up video to TOS videos/
+                          → append history → email guest
+kiosk  ──▶  /api/booth-video-display/sync  (plays history TOS URLs, shuffled)
+```
+
+Key difference from the original: **no FFmpeg stitching, no two-scene chaining,
+no n8n, no external HTTP wrapper services, no Python.** One Seedance 2.5 call
+renders the whole clip.
+
+## Pages
+
+- `/photo` — guest mobile portrait capture (`?event=<id>`).
+- `/seedancebooth` — operator console: **Create Video**, **Templates**, **Asset Library**, **Generated Videos**, plus the active-event switcher.
+- `/booth_video_display/<event>` — full-screen kiosk playback.
+
+## API routes
+
+| Route | Purpose |
+|---|---|
+| `POST /api/photo/upload`, `GET /api/photo/list` | guest photos in TOS |
+| `POST /api/assets/upload` (file or `{url}`), `GET /api/assets/list`, `DELETE /api/assets/delete`, `POST /api/assets/init-group` | Asset Library |
+| `GET/POST/DELETE /api/booth-stories` | story templates CRUD |
+| `POST /api/generate` → jobId | start a generation |
+| `GET /api/status/<jobId>` | poll a job |
+| `GET /api/booth-jobs` | list jobs |
+| `GET/POST /api/event-config` | active event |
+| `GET /api/history` | generated videos |
+| `POST /api/send-email` | (re)send a completion email |
+| `GET/POST /api/booth-video-display/sync` | kiosk playlist |
+
+## The four templates
+
+Seeded in `data/booth-stories.json`, authored for Seedance 2.5 (guest = `@Image 1`
+likeness, scene = `@Image 2` background, light `{dialogue}`):
+
+1. **Neon Detective** — noir, rain-soaked neon alley.
+2. **Celebrity Chef** — plating a dish in an open kitchen.
+3. **Deep-Sea Explorer** — glass submersible in a bioluminescent ocean.
+4. **Headline Rockstar** — arena stage as the crowd erupts.
+
+All are editable in the console's **Templates** tab.
+
+## Setup
+
+```bash
+cp .env.example .env.local     # fill in the credentials below
+npm install
+npm run dev                    # http://localhost:4100
+```
+
+Fill in `.env.local`:
+
+- `BYTEPLUS_API_KEY` + `BYTEPLUS_ENDPOINT_ID=ep-20260924013050-fpxh6` — Seedance 2.5 data plane.
+- `BYTEPLUS_ACCESS_KEY` / `BYTEPLUS_SECRET_KEY` — **Asset Library AK/SK** (SigV4). Pass the SK verbatim; never base64-decode it.
+- `TOS_ACCESS_KEY` / `TOS_SECRET_KEY` + `TOS_BUCKET=seedance-booth-tos` — object storage.
+- `SMTP_*` — completion email (optional; generation works without it).
+
+Then verify the library credentials once:
+
+```bash
+curl -X POST http://localhost:4100/api/assets/init-group
+# → { "ok": true, "groupId": "group-..." }
+```
+
+## Still to do before a live booth
+
+- [ ] Provide the **AK/SK** (Asset Library + TOS) in `.env.local`.
+- [ ] Upload each template's **scene-background reference image** in the console's Asset Library tab, then attach it to the matching template (Templates tab → scene refs). Templates ship with empty `sceneAssetIds`.
+- [ ] Replace the placeholder **event branding images** and event ids in `lib/event-assets.ts`.
+- [ ] Put `/seedancebooth` behind auth/VPN — there is **no built-in authentication**, and `data/story-history.json` holds guest PII.
+- [ ] Confirm the endpoint has real-person capability enabled (see the Asset Library note above).
+
+## Data & security notes
+
+- Flat-JSON stores under `DATA_DIR` (default `./data`). Single-process only; migrate to a DB to scale past one app instance.
+- `data/story-history.json`, `data/booth-jobs.json`, and `data/asset-group.json` are gitignored; `booth-stories.json` and `event-config.json` are tracked.
