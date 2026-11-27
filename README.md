@@ -123,6 +123,42 @@ curl -X POST http://localhost:4100/api/assets/init-group
 # → { "ok": true, "groupId": "group-..." }
 ```
 
+## Deploying
+
+Two ways to run it for an event.
+
+### Option A — Host it online (Railway / Render / Fly.io)
+
+Put the app on a public URL so guests, the operator and the kiosk just open a
+link from anywhere — no shared network needed.
+
+1. Point the host at this repo and let it build a Next.js app (`npm run build` → `npm run start`).
+2. Set every secret from `.env.example` as an **environment variable** in the host's dashboard (there is no `.env.local` in the cloud). Use **permanent** `AK/SK` here — temporary `AKTP…` STS keys expire ~12h and would take the booth down until re-pasted.
+3. **Port:** the start script pins `4100` (`next start -p 4100`). Hosts that inject a `$PORT` (Railway/Render) should set the service port to **4100**, or change the script to `next start -p ${PORT:-4100}`.
+4. **Persist `data/`:** runtime state (captures, job/history JSON, the asset-group cache) is written under `DATA_DIR` (`./data`). On ephemeral hosts this is wiped on every redeploy/restart — mount a **persistent volume at `DATA_DIR`** so the queue, history and kiosk feed survive. (Finished videos live in TOS, so they're safe regardless; only the index is in `data/`.)
+5. Run a **single instance** — jobs are tracked in-process; do not scale to 2+.
+6. Set `NEXT_PUBLIC_SITE_URL` to the public URL.
+7. **Lock down `/seedancebooth`** — there is no built-in auth, so on a public URL the operator console is exposed. Put it behind the host's access control, a VPN, or at minimum a reverse-proxy password.
+
+Guests then open `https://<your-app>/photo?event=<id>` on their own phones.
+
+### Option B — One laptop on the venue Wi-Fi (local, private)
+
+Run it on the operator laptop and keep all traffic on the local network — nothing
+is exposed to the internet.
+
+1. The operator laptop and every guest device (iPad/phones) + the kiosk screen must be on the **same Wi-Fi**.
+2. Start it with `npm run dev` (or double-click **`Start Seedance Booth.command`**, which also prints the links and the laptop's LAN address).
+3. Open:
+   - Operator (this laptop): `http://localhost:4100/seedancebooth`
+   - Kiosk (big screen): `http://localhost:4100/booth_video_display/<event>`
+   - Guest device: `http://<laptop-LAN-IP>:4100/photo?event=<id>`
+4. Allow incoming connections through the laptop **firewall** (macOS: System Settings → Network → Firewall), or guest devices can't reach it.
+5. Keep the laptop awake and the terminal open for the whole event. If the laptop rejoins Wi-Fi its IP can change — re-read it from the launcher output.
+
+No hosting needed and guest data stays on your machine, but it only works within
+the venue and the laptop must stay running.
+
 ## Still to do before a live booth
 
 - [ ] Provide the **AK/SK** (Asset Library + TOS) in `.env.local`.
