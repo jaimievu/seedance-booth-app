@@ -92,6 +92,15 @@ likeness, scene = `@Image 2` background, light `{dialogue}`):
 
 All are editable in the console's **Templates** tab.
 
+> **Sharing / reusing these templates.** The `sceneAssetIds` in
+> `data/booth-stories.json` are `asset://` IDs registered in the original
+> author's BytePlus account, and the reference images themselves are **not**
+> included in this repo. To run the booth on your own account, bring **your own
+> reference assets** — upload them in the console's **Asset Library** tab (or
+> with your own upload script) and attach them to a template in the **Templates**
+> tab. If you'd rather reuse the author's original reference assets, **contact
+> Jaimie**.
+
 ## Setup
 
 ```bash
