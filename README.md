@@ -133,7 +133,7 @@ Put the app on a public URL so guests, the operator and the kiosk just open a
 link from anywhere — no shared network needed.
 
 1. Point the host at this repo and let it build a Next.js app (`npm run build` → `npm run start`).
-2. Set every secret from `.env.example` as an **environment variable** in the host's dashboard (there is no `.env.local` in the cloud). Use **permanent** `AK/SK` here — temporary `AKTP…` STS keys expire ~12h and would take the booth down until re-pasted.
+2. Set every secret from `.env.example` as an **environment variable** in the host's dashboard (there is no `.env.local` in the cloud). Temporary `AKTP…` STS keys work fine — just note they expire ~12h, so refresh the three values (and restart the service) before each event or whenever they lapse. Permanent `AK/SK`, if you have them, skip the refresh.
 3. **Port:** the start script pins `4100` (`next start -p 4100`). Hosts that inject a `$PORT` (Railway/Render) should set the service port to **4100**, or change the script to `next start -p ${PORT:-4100}`.
 4. **Persist `data/`:** runtime state (captures, job/history JSON, the asset-group cache) is written under `DATA_DIR` (`./data`). On ephemeral hosts this is wiped on every redeploy/restart — mount a **persistent volume at `DATA_DIR`** so the queue, history and kiosk feed survive. (Finished videos live in TOS, so they're safe regardless; only the index is in `data/`.)
 5. Run a **single instance** — jobs are tracked in-process; do not scale to 2+.
