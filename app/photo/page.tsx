@@ -139,6 +139,9 @@ function GuestCapture() {
           Your personalised video is being created. We&apos;ll email it to <span className="font-bold text-ink">{email}</span> when
           it&apos;s ready — no need to wait here. Enjoy the event!
         </p>
+        <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 max-w-sm">
+          📩 Don&apos;t see it in a few minutes? Please check your <span className="font-semibold">Spam</span> or <span className="font-semibold">Junk</span> folder.
+        </p>
       </main>
     );
   }

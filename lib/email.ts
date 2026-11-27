@@ -30,8 +30,6 @@ export async function sendVideoReadyEmail(to: string, videoUrl: string, event: E
         <p style="color:#374151;margin-bottom:20px">The personalised video you created at the booth is ready. Tap below to watch and download it.</p>
         <a href="${videoUrl}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;font-size:14px">Watch / Download</a>
         <p style="color:#9ca3af;font-size:12px;margin-top:24px;word-break:break-all">${videoUrl}</p>
-        <p style="color:#b45309;font-size:13px;margin-top:20px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 12px">⏳ Please note: this download link is only valid for <b>24 hours</b>, so please save your video soon.</p>
-        <p style="color:#6b7280;font-size:12px;margin-top:12px">📩 Can't find this email later? Please check your <b>Spam</b> or <b>Junk</b> folder and mark it "Not spam".</p>
       </div>`,
   });
 }
