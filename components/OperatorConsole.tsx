@@ -31,6 +31,8 @@ interface Capture {
   storyTitle?: string;
   consent: boolean;
   status: 'pending' | 'generating' | 'done' | 'error';
+  startedAt?: number;
+  doneAt?: number;
   videoUrl?: string;
   error?: string;
   note?: string;
@@ -79,6 +81,21 @@ function StatusBadge({ status }: { status: Capture['status'] }) {
     error: ['Error', 'bg-red-100 text-tiktok-red'],
   }[status];
   return <span className={`text-[11px] px-2 py-0.5 rounded-full ${map[1]}`}>{map[0]}</span>;
+}
+// Format a millisecond span as "3m 42s" / "45s" for the queue timers.
+function fmtDuration(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m > 0 ? `${m}m ${r.toString().padStart(2, '0')}s` : `${r}s`;
+}
+// Small monospace timer chip used on Generating (live) and Done (total) cards.
+function TimerChip({ ms, live = false }: { ms: number; live?: boolean }) {
+  return (
+    <span className={`text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded ${live ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-500'}`}>
+      ⏱ {fmtDuration(ms)}
+    </span>
+  );
 }
 
 export default function OperatorConsole() {
@@ -139,6 +156,13 @@ export default function OperatorConsole() {
 function QueueTab({ event, flash }: { event: string; flash: (m: string) => void }) {
   const [captures, setCaptures] = useState<Capture[]>([]);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
+  const [now, setNow] = useState(() => Date.now());
+
+  // Tick once a second so the live "Generating" elapsed timers update smoothly.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const load = useCallback(() => {
     fetch(`/api/captures?event=${event}`, { cache: 'no-store' })
@@ -222,7 +246,10 @@ function QueueTab({ event, flash }: { event: string; flash: (m: string) => void 
               <div className="text-xs text-brand">{c.storyTitle || c.storyId}</div>
               {c.note && <div className="text-xs text-amber-600 mt-1">{c.note}</div>}
             </div>
-            <StatusBadge status={c.status === 'pending' ? 'pending' : 'generating'} />
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <StatusBadge status={c.status === 'pending' ? 'pending' : 'generating'} />
+              {c.status === 'generating' && <TimerChip ms={now - (c.startedAt ?? c.ts)} live />}
+            </div>
           </Card>
         ))}
       </Section>
@@ -238,11 +265,14 @@ function QueueTab({ event, flash }: { event: string; flash: (m: string) => void 
                 <div className="text-xs text-gray-500 truncate">{c.email}</div>
                 <div className="text-xs text-brand">{c.storyTitle || c.storyId}</div>
               </div>
-              {c.videoUrl && (
-                <a href={c.videoUrl} target="_blank" rel="noreferrer" className="text-xs text-brand hover:underline">
-                  view
-                </a>
-              )}
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                {c.doneAt && (c.startedAt || c.ts) && <TimerChip ms={c.doneAt - (c.startedAt ?? c.ts)} />}
+                {c.videoUrl && (
+                  <a href={c.videoUrl} target="_blank" rel="noreferrer" className="text-xs text-brand hover:underline">
+                    view
+                  </a>
+                )}
+              </div>
             </Card>
           ))}
         </Section>

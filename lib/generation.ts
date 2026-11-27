@@ -115,7 +115,7 @@ async function runJob(jobId: string, input: RunInput, meta: RunMeta): Promise<vo
     }).catch((err) => console.error(`[generate:${jobId}] history append failed:`, err));
 
     resolveJob(jobId, finalUrl);
-    if (meta.captureId) void updateCapture(meta.captureId, { status: 'done', videoUrl: finalUrl, note: undefined }).catch(() => {});
+    if (meta.captureId) void updateCapture(meta.captureId, { status: 'done', videoUrl: finalUrl, doneAt: Date.now(), note: undefined }).catch(() => {});
     void deliverCompletionEmail({ id: jobId, email: meta.email, videoUrl: finalUrl, event: meta.event });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -169,7 +169,7 @@ export async function startGeneration(p: StartGenerationParams): Promise<{ jobId
   const assetRefs = [assetRef(portraitAssetId), ...sceneAssetIds.map(assetRef)];
   const jobId = randomUUID();
   createJob(jobId, { storyId: p.storyId, title, email, event, portraitAssetId, sceneAssetIds, customerName, companyName, prompt });
-  if (captureId) void updateCapture(captureId, { status: 'generating', jobId, note: undefined }).catch(() => {});
+  if (captureId) void updateCapture(captureId, { status: 'generating', jobId, startedAt: Date.now(), note: undefined }).catch(() => {});
 
   console.log(`[generate:${jobId}] start event=${event} story=${p.storyId ?? '(inline)'} refs=${assetRefs.length} res=${resolution ?? '(env)'} email=${email || '(none)'} capture=${captureId ?? '(none)'}`);
 

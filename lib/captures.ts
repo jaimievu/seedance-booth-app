@@ -25,6 +25,8 @@ export interface Capture {
   consentTs?: number;
   status: CaptureStatus;
   jobId?: string;
+  startedAt?: number; // ms — when generation began (status → generating)
+  doneAt?: number; // ms — when the video finished (status → done)
   videoUrl?: string;
   error?: string;
   note?: string; // transient operator notification (e.g. auto-retry reason)
