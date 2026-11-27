@@ -83,12 +83,12 @@ renders the whole clip.
 ## The four templates
 
 Seeded in `data/booth-stories.json`, authored for Seedance 2.5 (guest = `@Image 1`
-likeness, scene = `@Image 2` background, light `{dialogue}`):
+likeness, scene refs = `@Image 2…`, light `{dialogue}`):
 
-1. **Neon Detective** — noir, rain-soaked neon alley.
-2. **Celebrity Chef** — plating a dish in an open kitchen.
-3. **Deep-Sea Explorer** — glass submersible in a bioluminescent ocean.
-4. **Headline Rockstar** — arena stage as the crowd erupts.
+1. **Skybound Relic Run** — leap across floating sky-temple rocks to activate a glowing relic altar.
+2. **Deep-Sea Dive** — a handheld freediving holiday vlog over a shallow, sunlit coral reef.
+3. **Christmas Time** — a snowy London Christmas chase after a flyaway red scarf, ending at a mulled-wine chalet.
+4. **Space Journey** — pilot a spacecraft to a copper-gold planet with a robot companion, ending in a selfie.
 
 All are editable in the console's **Templates** tab.
 
@@ -126,7 +126,7 @@ curl -X POST http://localhost:4100/api/assets/init-group
 ## Still to do before a live booth
 
 - [ ] Provide the **AK/SK** (Asset Library + TOS) in `.env.local`.
-- [ ] Upload each template's **scene-background reference image** in the console's Asset Library tab, then attach it to the matching template (Templates tab → scene refs). Templates ship with empty `sceneAssetIds`.
+- [ ] Re-register each template's **scene reference images** on your own account (Asset Library tab → attach in Templates tab). The seeded `sceneAssetIds` point to the original author's account and the images aren't in this repo — see the sharing note above.
 - [ ] Replace the placeholder **event branding images** and event ids in `lib/event-assets.ts`.
 - [ ] Put `/seedancebooth` behind auth/VPN — there is **no built-in authentication**, and `data/story-history.json` holds guest PII.
 - [ ] Confirm the endpoint has real-person capability enabled (see the Asset Library note above).
